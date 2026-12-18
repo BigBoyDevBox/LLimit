@@ -1,8 +1,8 @@
 # Bundled license texts
 
-`packaging/build-deb.sh` packages a fully static `llimit` built with the Swift
+`packaging/build-linux.sh` packages a fully static `llimit` built with the Swift
 static Linux SDK, which links the libraries below into the binary. Their
-notices ship in the `.deb` under `/usr/share/doc/llimit/`:
+notices ship in the RPM and Debian packages under `/usr/share/doc/llimit/`:
 
 - `Third-Party-Notices.txt`, written by `scripts/swiftpm-notices.py` from
   `notices.json`. It fails when the installed SDK's `sbom.spdx.json` lists a

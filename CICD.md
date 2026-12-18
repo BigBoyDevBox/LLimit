@@ -1,7 +1,6 @@
 # CI/CD
 
-LLimit ships with two GitHub Actions workflows that build, test, and release the
-app straight from the repo. Everything runs on GitHub-hosted macOS runners and
+GitHub Actions builds, tests and releases LLimit. The macOS build runs on GitHub-hosted macOS runners and
 requires **no secrets** — the app is built unsigned and ad-hoc signed, exactly
 like a local `xcodebuild` build with signing turned off.
 
@@ -14,7 +13,8 @@ installed.
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | PRs + pushes to `main` | Build the app (unsigned) and run the `QuotaCore` unit tests |
-| `.github/workflows/release.yml` | Pushing a `v*` tag | Build a Release, ad-hoc sign it, and publish a `.zip` + `.dmg` to a GitHub Release |
+| `.github/workflows/release.yml` | Pushing a `v*` tag or manual dispatch | Publish macOS and Linux downloads on tags or add missing Linux packages to an existing release |
+| `.github/workflows/linux-packages.yml` | Called by CI and Release | Build and test RPM and Debian packages on x86-64 and ARM64 |
 
 ## Continuous integration (`ci.yml`)
 Runs on every pull request and on every push to `main`. Steps:
@@ -95,6 +95,8 @@ Pushing any `v*` tag triggers the release workflow, which:
    (via `create-dmg`), and checks that the zip and the DMG carry the notices.
 6. Publishes a **GitHub Release** named `LLimit <version>` with the `.dmg` and
    `.zip` attached and auto-generated release notes.
+7. Attaches the verified Linux packages. See [Releasing](RELEASING.md) for the
+   manual Linux build procedure for existing tags.
 
 ### Artifacts and Gatekeeper
 Each release attaches the **unsigned** app two ways:

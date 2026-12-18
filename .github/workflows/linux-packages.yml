@@ -1,0 +1,94 @@
+name: Linux packages
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, or empty for a CI build
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Static packages on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select package version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -z "$TAG" ]]; then
+            echo 'VERSION=0.0.0~ci' >> "$GITHUB_ENV"
+          elif [[ "$TAG" =~ ^v[0-9]+[.][0-9]+([.][0-9]+)?(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          else
+            echo "::error::Invalid release tag"
+            exit 1
+          fi
+
+      # Older tags predate RPM support. Only the packaging tools come from
+      # the dispatch ref. Code, units, examples and license inputs stay tagged.
+      - name: Check out existing release source
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: tagged
+          persist-credentials: false
+
+      - name: Prepare tagged build
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cp Packages/LLimitd/packaging/{build-linux.sh,llimit.spec} tagged/Packages/LLimitd/packaging/
+          echo "SOURCE=tagged" >> "$GITHUB_ENV"
+          git -C tagged rev-parse HEAD
+
+      - name: Install Swift 6.2.3 and packaging tools
+        run: scripts/ci-install-swift.sh rpm cpio
+
+      - name: Test package version configuration
+        if: inputs.tag == ''
+        run: python3 -m unittest discover -s scripts/tests -p test_llimit_package_version.py
+
+      - name: Install static Linux SDK
+        # Checksum from swift.org for the Swift 6.2.3 static SDK.
+        run: |
+          swift sdk install \
+            https://download.swift.org/swift-6.2.3-release/static-sdk/swift-6.2.3-RELEASE/swift-6.2.3-RELEASE_static-linux-0.0.1.artifactbundle.tar.gz \
+            --checksum f30ec724d824ef43b5546e02ca06a8682dafab4b26a99fbb0e858c347e507a2c
+
+      - name: Stamp llimit version
+        working-directory: ${{ env.SOURCE || '.' }}
+        run: python3 scripts/stamp-llimit-version.py "$VERSION"
+
+      - name: Build static llimit binary
+        working-directory: ${{ env.SOURCE || '.' }}
+        run: swift build -c release --swift-sdk "$(uname -m)-swift-linux-musl" --package-path Packages/LLimitd
+
+      - name: Build packages
+        working-directory: ${{ env.SOURCE || '.' }}
+        run: Packages/LLimitd/packaging/build-linux.sh both "$VERSION" "" "$GITHUB_WORKSPACE/dist"
+
+      - name: Check packages and install on Fedora
+        run: scripts/test-linux-packages.sh dist "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.tag != ''
+        with:
+          name: linux-${{ runner.arch }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+          retention-days: 3

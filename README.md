@@ -7,10 +7,10 @@
 
 - **macOS** — a menu-bar app + desktop widgets.
 - **Linux** — a headless `llimit` daemon + CLI, with ready-made status-bar modules
-  (waybar, polybar, eww) and a `.deb` package.
+  (waybar, polybar, eww) and Fedora, Debian and Ubuntu packages.
 
 **Latest release:** v<!-- version -->1.3.1<!-- /version --> · [Download](https://github.com/L-K-M/LLimit/releases/latest)
-(macOS `.dmg`/`.zip` + Linux `llimit_*_amd64.deb`)
+(macOS `.dmg`/`.zip` and Linux `.rpm`/`.deb` for x86-64 and ARM64)
 
 ![screenshot widgets](screenshot-widgets.png)
 
@@ -29,8 +29,21 @@ token. You can always add accounts manually too.
 
 ## Linux quickstart
 
+Download one package from the [latest release](https://github.com/L-K-M/LLimit/releases/latest).
+Run `uname -m` to check your architecture. In the download directory, use the
+command for your distribution. The packages include a static binary.
+
 ```bash
-sudo dpkg -i llimit_*_amd64.deb                 # no Swift toolchain needed; static binary
+# Fedora
+sudo dnf install ./llimit-*."$(uname -m)".rpm
+
+# Debian or Ubuntu
+sudo apt install ./llimit_*_"$(dpkg --print-architecture)".deb
+```
+
+Then set up your accounts and start the daemon.
+
+```bash
 llimit accounts import                          # detect local tool logins, or:
 llimit accounts add --provider anthropic        #   add manually (prompts for the token)
 systemctl --user enable --now llimit.service    # refresh daemon
@@ -40,7 +53,7 @@ llimit status --json                            # the status-bar contract
 
 Then point your bar at `llimit status --json` — drop-in modules for waybar, polybar
 and eww live in [`Packages/LLimitd/examples/`](Packages/LLimitd/examples/) (and in
-the .deb under `/usr/share/llimit/examples/`):
+both packages under `/usr/share/llimit/examples/`):
 
 ![waybar module showing an account at 5% remaining](Packages/LLimitd/examples/waybar/screenshot.png)
 
@@ -535,8 +548,8 @@ To inspect a harness recording, choose **Settings → General → Harness cache 
 
 **Linux**
 
-- Any x86_64 distro for the release `.deb` (fully static binary; `systemd --user`
-  for the daemon units, a bar that can run a command on an interval)
+- Fedora (`.rpm`) or Debian/Ubuntu (`.deb`) on x86-64 or ARM64
+- `systemd --user` for the daemon units and a bar that can run a command on an interval
 - Swift 6.2+ (only to build from source)
 
 ## Build & run (macOS)
@@ -575,8 +588,8 @@ swift build --package-path Packages/LLimitd          # produces .build/debug/lli
 Packages/LLimitd/systemd/install.sh                  # binary + daemon unit into ~/.local
 ```
 
-For the fully static release build and `.deb` packaging, see
-[`Packages/LLimitd/README.md`](Packages/LLimitd/README.md#install-from-deb-no-swift-toolchain-needed).
+For the fully static release build and RPM and Debian packaging, see
+[`Packages/LLimitd/README.md`](Packages/LLimitd/README.md#install-a-linux-package).
 
 ## Build & release from the command line (no Xcode GUI)
 
@@ -588,7 +601,7 @@ For the fully static release build and `.deb` packaging, see
 
 See [`RELEASING.md`](RELEASING.md) for Developer ID signing + notarization and the
 GitHub Actions setup. Pushing a `v*` tag builds and attaches the macOS
-`.zip`/`.dmg` **and** the Linux `.deb` to a GitHub Release automatically.
+`.zip`/`.dmg` **and** the Linux `.rpm` and `.deb` packages to a GitHub Release automatically.
 
 ## Why the app isn't sandboxed
 
@@ -640,5 +653,5 @@ BoringSSL, ICU, musl, musl-fts and zlib, plus the Swift runtime under its
 Runtime Library Exception. Their notices ship inside each artifact:
 
 - macOS: `LLimit.app/Contents/Resources/Third-Party-Notices.txt`
-- Linux `.deb`: `/usr/share/doc/llimit/copyright` and
+- Linux `.rpm` and `.deb`: `/usr/share/doc/llimit/copyright` and
   `/usr/share/doc/llimit/Third-Party-Notices.txt`

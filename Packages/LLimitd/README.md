@@ -27,7 +27,7 @@ live in [`examples/`](examples/).
   keeps its menu model as a pure function so it is unit-tested without GTK;
   `tray/tests/` holds those tests and `tray/icons/` the per-status SVGs.
 - `systemd/` — user units replacing the macOS launch-at-login path.
-- `packaging/build-deb.sh` — assembles the installable `.deb`.
+- `packaging/build-linux.sh` builds RPM and Debian packages.
 
 ## Files
 
@@ -562,7 +562,7 @@ Environment=LLIMIT_NOTIFY=1
 ```
 
 For a hook, replace the command line in the same drop-in (`/usr/bin/llimit`
-for the .deb):
+for either release package):
 
 ```ini
 [Service]
@@ -721,10 +721,13 @@ implementation means hand-marshalling both — roughly 1,000 lines that CI canno
 meaningfully exercise. PyGObject wraps them already, and the tray needs nothing
 from QuotaCore but the JSON the CLI already emits.
 
-The dependencies are therefore `Suggests`, not `Depends` — the daemon and bar
-modules stay dependency-free, and a headless install pulls in no GTK:
+Only the optional tray needs GTK. Install its dependencies for your distribution.
 
-```
+```bash
+# Fedora
+sudo dnf install python3-gobject gobject-introspection libappindicator-gtk3
+
+# Debian or Ubuntu
 sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1
 ```
 
@@ -734,29 +737,55 @@ GNOME shows no tray icons without the AppIndicator extension; KDE, Cinnamon,
 XFCE, MATE and most wlroots bars (waybar's `tray` module) show them natively.
 On GNOME, the bar modules or the extension are the options.
 
-## Install from .deb (no Swift toolchain needed)
+## Install a Linux package
 
-Release builds attach `llimit_<version>_amd64.deb`: a fully static (musl) binary,
-the systemd user units (packaged at `/usr/lib/systemd/user/`, pointing at
-`/usr/bin/llimit`), and the bar examples at `/usr/share/llimit/examples/`.
+Download the file matching `uname -m` from [Releases](https://github.com/L-K-M/LLimit/releases/latest).
+No Swift toolchain is required.
 
+| Architecture | Fedora | Debian or Ubuntu |
+| --- | --- | --- |
+| `x86_64` | `llimit-<version>-1.x86_64.rpm` | `llimit_<version>_amd64.deb` |
+| `aarch64` | `llimit-<version>-1.aarch64.rpm` | `llimit_<version>_arm64.deb` |
+
+In the directory containing the downloaded package, run the matching command.
+
+```bash
+# Fedora
+sudo dnf install ./llimit-*."$(uname -m)".rpm
+
+# Debian or Ubuntu
+sudo apt install ./llimit_*_"$(dpkg --print-architecture)".deb
 ```
-sudo dpkg -i llimit_*_amd64.deb
-systemctl --user enable --now llimit.service
+
+These are standalone, unsigned packages. Check the SHA-256 digest shown on
+GitHub before installing. For updates, download the newer package and repeat
+the installation command. Neither package adds a software repository.
+
+Both install `/usr/bin/llimit`, systemd user units in `/usr/lib/systemd/user/`,
+the optional tray launcher and bar examples in `/usr/share/llimit/examples/`.
+Set up the daemon as your usual user.
+
+```bash
 llimit accounts add --provider anthropic    # or: llimit accounts import
+systemctl --user daemon-reload
+systemctl --user enable --now llimit.service
+llimit status
 ```
 
-To build the package yourself:
+### Build the packages locally
 
-```
-swift sdk install <static-linux SDK for your Swift version>   # once
-python3 scripts/stamp-llimit-version.py <version>
-swift build -c release --swift-sdk x86_64-swift-linux-musl --package-path Packages/LLimitd
-Packages/LLimitd/packaging/build-deb.sh <version>
+Run on the target architecture with Swift 6.2.3, its static Linux SDK, Python 3
+and `rpmbuild` (RPM) or `dpkg-deb` (Debian). Set `version` to the release version.
+
+```bash
+version=1.3.1
+python3 scripts/stamp-llimit-version.py "$version"
+swift build -c release --swift-sdk "$(uname -m)-swift-linux-musl" --package-path Packages/LLimitd
+Packages/LLimitd/packaging/build-linux.sh rpm "$version"  # or deb or both
 ```
 
-Packaging needs `python3`: `build-deb.sh` writes the license notices for what the
-static SDK links into the binary, from `packaging/licenses/`.
+Packages land in `Packages/LLimitd/.build/`. The script generates license
+notices from `packaging/licenses/` and checks them against the static binary.
 
 ## Build & test
 
@@ -773,5 +802,5 @@ build also stamps it before compilation. Packaging rejects a version mismatch.
 
 LLimit's own code is released under the [Unlicense](../../LICENSE). The static
 `llimit` binary includes curl, BoringSSL, ICU, musl, musl-fts, zlib and the Swift
-runtime, which keep their own licenses. The `.deb` ships their notices in
+runtime, which keep their own licenses. Both packages ship their notices in
 `/usr/share/doc/llimit/` as `copyright` and `Third-Party-Notices.txt`.

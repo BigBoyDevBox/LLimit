@@ -55,11 +55,25 @@ triggers the **Release** workflow.
 
 ## GitHub Actions (`.github/workflows/release.yml`)
 
-Runs on every `v*` tag (or manually via *Run workflow*). It builds on a macOS
+On a `v*` tag, the workflow builds on a macOS
 runner via `.github/workflows/release.yml` directly (the workflow inlines its own
 `xcodebuild` + packaging — it does not call `scripts/build.sh`) and attaches
 `dist/*.zip` and `dist/*.dmg` to a GitHub Release. Works out of the box producing
 an **ad-hoc** build.
+
+The shared `linux-packages.yml` workflow also builds static RPM and Debian
+packages on native x86-64 and ARM64 runners. CI tests the same builds, including
+a DNF install on Fedora. Both architectures must pass before Linux assets upload.
+
+To add missing Linux packages to a published release, run **Release** from
+`main` with its existing tag. For example, run the following for v1.3.1.
+
+```bash
+gh workflow run release.yml --ref main -f tag=v1.3.1
+```
+
+This uses the tagged application source and current packaging scripts. It skips
+macOS, keeps existing assets and leaves the tag and release notes unchanged.
 
 To produce **signed + notarized** releases, add these repository secrets
 (*Settings → Secrets and variables → Actions*):

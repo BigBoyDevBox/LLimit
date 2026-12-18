@@ -725,7 +725,7 @@ Only the optional tray needs GTK. Install its dependencies for your distribution
 
 ```bash
 # Fedora
-sudo dnf install python3-gobject libappindicator-gtk3
+sudo dnf install python3-gobject gobject-introspection libappindicator-gtk3
 
 # Debian or Ubuntu
 sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1

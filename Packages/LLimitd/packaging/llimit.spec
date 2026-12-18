@@ -6,11 +6,14 @@ License:        Unlicense AND (Apache-2.0 WITH Swift-exception) AND Unicode-3.0 
 URL:            https://github.com/L-K-M/LLimit
 Requires:       ca-certificates
 Suggests:       python3-gobject
+Suggests:       gobject-introspection
 Suggests:       libappindicator-gtk3
 
 %description
 Track remaining LLM subscription quota with a CLI, a refresh daemon,
 systemd user units, status bar examples and an optional tray icon.
+For the tray on Fedora, install python3-gobject, gobject-introspection
+and libappindicator-gtk3.
 
 %install
 mkdir -p "%{buildroot}"
